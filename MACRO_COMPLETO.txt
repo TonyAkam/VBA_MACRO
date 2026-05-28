@@ -1,0 +1,927 @@
+Option Compare Text
+
+Private Sub botao1_Click()
+    Dim wbOrigem As Workbook
+    Dim wbDestino As Workbook
+    Dim planilhaOrigem As Worksheet
+    Dim planilhaDestino As Worksheet
+    Dim nom_arq As String
+    Dim nom_pla As String
+   
+    Dim caminhoArquivoOrigem As String
+    
+    Dim cod, linha As String
+    Dim i As Integer
+    Dim resultado As Range
+
+        
+    'MsgBox ActiveWorkbook.Name
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+    
+    'MsgBox nom_arq
+    'MsgBox nom_pla
+    
+    Set wbDestino = ActiveWorkbook
+    Set planilhaDestino = wbDestino.Sheets(nom_pla) ' Nome da planilha de destino
+
+    ' Defina o caminho do arquivo de origem
+    caminhoArquivoOrigem = "\\H:\Hz Painéis\Administração\Compras\Lista de materiais-Atualizando.xlsx" ' Altere para o caminho correto
+   
+    ' Abra o arquivo de origem
+    'On Error GoTo Erro
+    Set wbOrigem = Workbooks.Open(Filename:=caminhoArquivoOrigem, ReadOnly:=True)
+    ' Defina as planilhas de origem e destino
+    Set planilhaOrigem = wbOrigem.Sheets("LM - REFERENCIA BT") ' Nome da planilha de origem
+    planilhaOrigem.AutoFilterMode = False
+    planilhaOrigem.Rows.Hidden = False
+    planilhaOrigem.Columns.Hidden = False
+    
+    i = 12
+    
+    Do
+        If Not planilhaDestino.Rows(i).Hidden Then
+           If planilhaDestino.Cells(i, 29).Text Like "Código*" Or IsEmpty(planilhaDestino.Cells(i, 29)) Then
+           
+    
+           ElseIf Not IsEmpty(planilhaDestino.Cells(i, 29)) And planilhaDestino.Cells(i, 4). _
+           Interior.Color <> RGB(255, 255, 0) Then
+           
+               planilhaDestino.Unprotect
+               planilhaDestino.Range("D" & i & ":P" & i).Locked = False
+    
+               cod = planilhaDestino.Cells(i, 29).Text
+               Set resultado = planilhaOrigem.Columns("AC").Find(What:=cod, LookIn:=xlValues, _
+                       LookAt:=xlWhole, SearchOrder:=xlByRows, SearchDirection:=xlNext, MatchCase:=False)
+                           
+               If Not resultado Is Nothing Then
+             
+                  planilhaOrigem.Range("D" & resultado.Row & ":I" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("D" & i & ":I" & i)
+                  planilhaOrigem.Range("K" & resultado.Row & ":L" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("K" & i & ":L" & i)
+                  planilhaOrigem.Range("N" & resultado.Row & ":P" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("N" & i & ":P" & i)
+                  
+                  planilhaOrigem.Range("AD" & resultado.Row & ":AE" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("AD" & i & ":AE" & i)
+                  
+                  planilhaDestino.Range("D" & CStr(i) & ":J" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                  planilhaDestino.Range("K" & CStr(i) & ":AB" & CStr(i)).Interior.Color = xlNone
+                  
+                  planilhaDestino.Range("AC" & CStr(i) & ":AD" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                                 
+                  If planilhaDestino.Range("AC1").Value = "SN" Then
+                       planilhaDestino.Cells(i, 8).FormulaLocal = "=G" & CStr(i) & "*1"
+                       'If planilhaDestino.Cells(i, 9).Value = "weg" Then
+                           'If planilhaDestino.Cells(i, 4).Value Like "Minidisjuntor*" Or _
+                               'planilhaDestino.Cells(i, 4).Value Like "Nobreak*" Then
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = _
+                               '"=((L" & CStr(i) & "+((L" & CStr(i) & "*0,18)-(L" & CStr(i) & "*O" & CStr(i) & "))))*1"
+                           'Else
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = _
+                               '"=((L" & CStr(i) & "+((L" & CStr(i) & "*0,18)-(L" & CStr(i) & "*O" & CStr(i) & "))))*1,035"
+                           'End If
+                       'End If
+                   ElseIf planilhaDestino.Range("AC1").Value = "LR" Then
+                       planilhaDestino.Cells(i, 8).FormulaLocal = "=F" & CStr(i) & "*(1-(O" & CStr(i) & "+$H$8))"
+                       'If planilhaDestino.Cells(i, 9).Value = "weg" Then
+                           'If planilhaDestino.Cells(i, 4).Value Like "Minidisjuntor*" Or _
+                               'planilhaDestino.Cells(i, 4).Value Like "Nobreak*" Then
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = "=L" & CStr(i)
+                           'Else
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = "=L" & CStr(i) & "*1,035"
+                           'End If
+                       'End If
+                   End If
+                 
+               Else
+                   planilhaDestino.Cells(i, 5).Value = "ERRO"
+                   planilhaDestino.Cells(i, 6).formula = "=E" & CStr(i) & "*B" & CStr(i)
+                   planilhaDestino.Cells(i, 7).formula = "=F" & CStr(i) & "*(1+N" & CStr(i) & ")"
+                   planilhaDestino.Cells(i, 8).formula = "=G" & CStr(i) & "*1"
+                   planilhaDestino.Cells(i, 29).Interior.Color = RGB(255, 192, 0)
+               End If
+                
+               'planilhaDestino.Range("D" & i & ":I" & i).Locked = True
+               'planilhaDestino.Range("K" & i & ":L" & i).Locked = True
+               'planilhaDestino.Range("N" & i & ":P" & i).Locked = True
+               'planilhaDestino.Protect
+               
+               cod = ""
+               'resultado.Clear
+               application.CutCopyMode = False
+           End If
+        End If
+        i = i + 1
+            
+    Loop Until planilhaDestino.Cells(i, 4).Value Like "*Total c/ ICMS*"
+    'Fecha o arquivo de origem
+    wbOrigem.Close SaveChanges:=False
+    
+'Erro:
+    'MsgBox "Erro ao abrir o arquivo: " & Err.Description
+    Unload UserForm2
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+End Sub
+
+Private Sub botao2_Click()
+    Dim wbOrigem As Workbook
+    Dim wbDestino As Workbook
+    Dim planilhaOrigem As Worksheet
+    Dim planilhaDestino As Worksheet
+    Dim nom_arq As String
+    Dim nom_pla As String
+   
+    Dim caminhoArquivoOrigem As String
+    
+    Dim cod, linha As String
+    Dim i As Integer
+    Dim resultado As Range
+       
+    'MsgBox ActiveWorkbook.Name
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+    'MsgBox nom_arq
+    'MsgBox nom_pla
+    
+    Set wbDestino = ActiveWorkbook
+    Set planilhaDestino = wbDestino.Sheets(nom_pla) ' Nome da planilha de destino
+
+    ' Defina o caminho do arquivo de origem
+    caminhoArquivoOrigem = "\\H:\Hz Painéis\Administração\Compras\Lista de materiais-Atualizando.xlsx" ' Altere para o caminho correto
+   
+    ' Abra o arquivo de origem
+    'On Error GoTo Erro
+    Set wbOrigem = Workbooks.Open(Filename:=caminhoArquivoOrigem, ReadOnly:=True)
+    ' Defina as planilhas de origem e destino
+    Set planilhaOrigem = wbOrigem.Sheets("LM-REFERENCIA MT") ' Nome da planilha de origem
+    planilhaOrigem.AutoFilterMode = False
+    planilhaOrigem.Rows.Hidden = False
+    planilhaOrigem.Columns.Hidden = False
+    
+    i = 12
+    
+    Do
+        If Not planilhaDestino.Rows(i).Hidden Then
+           If planilhaDestino.Cells(i, 29).Text Like "Código*" Or IsEmpty(planilhaDestino.Cells(i, 29)) Then
+           
+    
+           ElseIf Not IsEmpty(planilhaDestino.Cells(i, 29)) And planilhaDestino.Cells(i, 4). _
+           Interior.Color <> RGB(255, 255, 0) Then
+           
+               planilhaDestino.Unprotect
+               planilhaDestino.Range("D" & i & ":P" & i).Locked = False
+    
+               cod = planilhaDestino.Cells(i, 29).Text
+               Set resultado = planilhaOrigem.Columns("AC").Find(What:=cod, LookIn:=xlValues, _
+                       LookAt:=xlWhole, SearchOrder:=xlByRows, SearchDirection:=xlNext, MatchCase:=False)
+                         
+                           
+               If Not resultado Is Nothing Then
+             
+                  planilhaOrigem.Range("D" & resultado.Row & ":I" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("D" & i & ":I" & i)
+                  planilhaOrigem.Range("K" & resultado.Row & ":L" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("K" & i & ":L" & i)
+                  planilhaOrigem.Range("N" & resultado.Row & ":P" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("N" & i & ":P" & i)
+                  
+                  planilhaOrigem.Range("AD" & resultado.Row & ":AE" & resultado.Row).Copy Destination:= _
+                  planilhaDestino.Range("AD" & i & ":AE" & i)
+                  
+                  planilhaDestino.Range("D" & CStr(i) & ":J" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                  planilhaDestino.Range("K" & CStr(i) & ":AB" & CStr(i)).Interior.Color = xlNone
+                  
+                  planilhaDestino.Range("AC" & CStr(i) & ":AD" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                                 
+                  If planilhaDestino.Range("AC1").Value = "SN" Then
+                       planilhaDestino.Cells(i, 8).FormulaLocal = "=G" & CStr(i) & "*1"
+                       'If planilhaDestino.Cells(i, 9).Value = "weg" Then
+                           'If planilhaDestino.Cells(i, 4).Value Like "Minidisjuntor*" Or _
+                               'planilhaDestino.Cells(i, 4).Value Like "Nobreak*" Then
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = _
+                               '"=((L" & CStr(i) & "+((L" & CStr(i) & "*0,18)-(L" & CStr(i) & "*O" & CStr(i) & "))))*1"
+                           'Else
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = _
+                               '"=((L" & CStr(i) & "+((L" & CStr(i) & "*0,18)-(L" & CStr(i) & "*O" & CStr(i) & "))))*1,035"
+                           'End If
+                       'End If
+                   ElseIf planilhaDestino.Range("AC1").Value = "LR" Then
+                       planilhaDestino.Cells(i, 8).FormulaLocal = "=F" & CStr(i) & "*(1-(O" & CStr(i) & "+$H$8))"
+                       'If planilhaDestino.Cells(i, 9).Value = "weg" Then
+                           'If planilhaDestino.Cells(i, 4).Value Like "Minidisjuntor*" Or _
+                               'planilhaDestino.Cells(i, 4).Value Like "Nobreak*" Then
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = "=L" & CStr(i)
+                           'Else
+                               'planilhaDestino.Cells(i, 11).FormulaLocal = "=L" & CStr(i) & "*1,035"
+                           'End If
+                       'End If
+                   End If
+                 
+               Else
+                   planilhaDestino.Cells(i, 5).Value = "ERRO"
+                   planilhaDestino.Cells(i, 6).formula = "=E" & CStr(i) & "*B" & CStr(i)
+                   planilhaDestino.Cells(i, 7).formula = "=F" & CStr(i) & "*(1+N" & CStr(i) & ")"
+                   planilhaDestino.Cells(i, 8).formula = "=G" & CStr(i) & "*1"
+                   planilhaDestino.Cells(i, 29).Interior.Color = RGB(255, 192, 0)
+               End If
+                
+               'planilhaDestino.Range("D" & i & ":I" & i).Locked = True
+               'planilhaDestino.Range("K" & i & ":L" & i).Locked = True
+               'planilhaDestino.Range("N" & i & ":P" & i).Locked = True
+               'planilhaDestino.Protect
+               
+               cod = ""
+               'resultado.Clear
+               application.CutCopyMode = False
+           End If
+        End If
+        i = i + 1
+            
+    Loop Until planilhaDestino.Cells(i, 4).Value Like "*Total c/ ICMS*"
+
+    'Fecha o arquivo de origem
+    wbOrigem.Close SaveChanges:=False
+    Unload UserForm2
+    'Erro:
+    'MsgBox "Erro ao abrir o arquivo: " & Err.Description
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+End Sub
+
+Private Sub botao3_Click()
+    Dim menor As String
+    Dim maior As String
+    Dim c As Integer
+    Dim quadroa As String
+    Dim quadrob As String
+    Dim tpor As Integer
+
+    Dim nom_pla As String
+    Dim nom_arq As String
+
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+
+    i = 10
+    c = 0
+    d = 0
+    quadroa = ""
+    quadrob = ""
+    
+    porc = 1
+    
+    Do
+                    
+        If application.CountA(Cells(i, 1).EntireRow) = 0 And Cells(i + 1, 4).Text <> "Total c/ ICMS" Then
+            Range("A" & CStr(i)).EntireRow.Interior.Color = RGB(146, 208, 80)
+        End If
+            
+        If Cells(i, 4).Value = "Descrição" Then
+            c = 0
+            d = d + 1
+            Range("A" & CStr(i) & ":J" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+            GoTo ultimo
+            
+        ElseIf c = 0 Then
+            maior = "$B$" & i
+            menor = maior
+            Cells(i, 2).formula = "=C" & CStr(i)
+            Cells(i, 2).Font.Size = 14
+            Cells(i, 2).Font.Color = vbBlue
+            Cells(i, 2).Font.Bold = True
+    
+            Cells(i, 1).Value = CStr(d)
+            Cells(i, 1).Font.Size = 14
+            Cells(i, 1).Font.Color = RGB(255, 0, 255)
+            Cells(i, 1).Font.Bold = True
+            
+            quadroa = Replace(Cells(i, 4).Value, "/", vbLf)
+            quadrob = Split(quadroa, vbLf)(0)
+            porc = i
+            Range("A" & CStr(i) & ":E" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+            Range("I" & CStr(i) & ":J" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                                                
+        ElseIf Not IsEmpty(Cells(i, 4)) And IsEmpty(Cells(i, 5)) Then
+            Cells(i, 2).formula = "=C" & CStr(i) & "*" & maior
+            Cells(i, 2).Font.Name = "Arial"
+            Cells(i, 2).Font.Size = 14
+            Cells(i, 2).Font.Color = vbBlue
+            Cells(i, 2).Font.Bold = True
+            menor = "$B$" & i
+            Cells(i, 13).Value = quadrob
+            
+            Cells(i, 22).formula = "=(F" & CStr(i) & "/$F$" & CStr(porc) & ")"
+            Cells(i, 22).NumberFormat = "0.0%"
+            Cells(i, 22).Font.Name = "Arial"
+            Cells(i, 22).Font.Size = 10
+            Cells(i, 22).Font.Color = RGB(153, 51, 102)
+            Cells(i, 22).Font.Bold = True
+            Cells(i, 22).HorizontalAlignment = xlCenter
+            Cells(i, 22).VerticalAlignment = xlCenter
+            
+            Cells(i, 23).FormulaLocal = "=SE(B" & CStr(i) & "=0;0;$O$" & CStr(porc) & "*H" & CStr(i) & "/B" & CStr(i) & ")"
+            Cells(i, 23).NumberFormat = "#,##0.00"
+            '=SE(B12=0;0;$O$11*H12/B12)
+            Cells(i, 23).Font.Name = "Arial"
+            Cells(i, 23).Font.Size = 10
+            Cells(i, 23).Font.Color = vbBlack
+            Cells(i, 23).Font.Bold = False
+            Cells(i, 23).HorizontalAlignment = xlCenter
+            Cells(i, 23).VerticalAlignment = xlCenter
+            
+            Cells(i, 24).formula = "=W" & CStr(i) & "*B" & CStr(i)
+            Cells(i, 24).NumberFormat = "#,##0.00"
+            Cells(i, 24).Font.Name = "Arial"
+            Cells(i, 24).Font.Size = 10
+            Cells(i, 24).Font.Color = vbBlack
+            Cells(i, 24).Font.Bold = False
+            Cells(i, 24).HorizontalAlignment = xlCenter
+            Cells(i, 24).VerticalAlignment = xlCenter
+            
+            Range("A" & CStr(i) & ":J" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+                   
+            GoTo ultimo
+            
+        ElseIf Not IsEmpty(Cells(i, 4)) And IsNumeric(Cells(i, 5).Value) Then
+            
+            Cells(i, 2).formula = "=C" & CStr(i) & "*" & menor
+            Cells(i, 2).Font.Name = "Arial"
+            Cells(i, 2).Font.Size = 10
+            Cells(i, 2).Font.Color = vbBlack
+            Cells(i, 2).Font.Bold = False
+            
+            Cells(i, 1).NumberFormat = "@"
+            Cells(i, 1).Value = CStr(d) & "." & CStr(c)
+            Cells(i, 1).Font.Name = "Arial"
+            Cells(i, 1).Font.Size = 10
+            Cells(i, 1).Font.Color = vbBlack
+            Cells(i, 1).Font.Bold = False
+            Cells(i, 1).Replace What:=",", Replacement:=".", MatchCase:=True
+            
+            If IsEmpty(Range("R1")) Then
+                Cells(i, 8).formula = "=G" & CStr(i) & "*1"
+            Else
+                Cells(i, 8).formula = "=F" & CStr(i) & "*(1-(O" & CStr(i) & "+$H$8))"
+             'F12*(1-(O12+$H$8))
+            End If
+            
+            Cells(i, 13).Value = quadrob
+            
+            Cells(i, 22).formula = "=(F" & CStr(i) & "/$F$" & CStr(porc) & ")"
+            Cells(i, 22).NumberFormat = "0.0%"
+            Cells(i, 22).Font.Name = "Arial"
+            Cells(i, 22).Font.Size = 10
+            Cells(i, 22).Font.Color = RGB(153, 51, 102)
+            Cells(i, 22).Font.Bold = True
+            Cells(i, 22).HorizontalAlignment = xlCenter
+            Cells(i, 22).VerticalAlignment = xlCenter
+            
+            Cells(i, 23).FormulaLocal = "=SE(B" & CStr(i) & "=0;0;$O$" & CStr(porc) & "*H" & CStr(i) & "/B" & CStr(i) & ")"
+            Cells(i, 23).NumberFormat = "#,##0.00"
+            '=SE(B12=0;0;$O$11*H12/B12)
+            Cells(i, 23).Font.Name = "Arial"
+            Cells(i, 23).Font.Size = 10
+            Cells(i, 23).Font.Color = vbBlack
+            Cells(i, 23).Font.Bold = False
+            Cells(i, 23).HorizontalAlignment = xlCenter
+            Cells(i, 23).VerticalAlignment = xlCenter
+            
+            Cells(i, 24).formula = "=W" & CStr(i) & "*B" & CStr(i)
+            Cells(i, 24).NumberFormat = "#,##0.00"
+            Cells(i, 24).Font.Name = "Arial"
+            Cells(i, 24).Font.Size = 10
+            Cells(i, 24).Font.Color = vbBlack
+            Cells(i, 24).Font.Bold = False
+            Cells(i, 24).HorizontalAlignment = xlCenter
+            Cells(i, 24).VerticalAlignment = xlCenter
+            Range("A" & CStr(i) & ":B" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+            Range("H" & CStr(i)).Interior.Color = RGB(255, 255, 0)
+            
+            Range("K" & i & ":L" & i).Borders.LineStyle = xlNone
+            
+            With Range("J" & i).Borders(xlEdgeBottom)
+                .Color = RGB(0, 0, 0) ' Cor preta
+                .LineStyle = xlContinuous ' Linha contínua
+                .Weight = xlThin ' Espessura da linha
+            End With
+            
+            With Range("M" & i).Borders(xlEdgeBottom)
+                .Color = RGB(0, 0, 0) ' Cor preta
+                .LineStyle = xlContinuous ' Linha contínua
+                .Weight = xlThin ' Espessura da linha
+            End With
+          
+
+        End If
+        
+        c = c + 1
+ultimo:
+        
+        i = i + 1
+    Loop Until Cells(i, 4).Value Like "*Total c/ ICMS*"
+    
+    Unload UserForm2
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+End Sub
+
+Private Sub botao4_Click()
+    Dim nom_pla As String
+    Dim nom_arq As String
+    
+    Dim i As Integer
+    i = 12
+    
+    'Dim est As Variant
+    'doze = Array("SP-MG", "SP-PR", "SP-RS", "SP-RJ", "SP-SC", "SP-SP")
+   
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+
+    If Range("AC1").Value = "SN" Then
+    
+        'Range("S5").Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, _
+        'Formula1:=Join("RJ", "BA", "AM", "MT")
+        Range("AC1").Value = "LR"
+    
+        Range("H6").Value = Format(0.0165, "0.00%")
+        Range("H7").Value = Format(0.076, "0.00%")
+        Range("H8").Value = Format(0.0925, "0.00%")
+        Range("P1:Q1").Merge
+        Range("P1").Value = "Mês Base"
+        Range("P2:Q2").Merge
+        Range("P2").Value = "Conversão US$ para R$"
+        Range("P3:Q3").Merge
+        Range("P3").Value = "I.P.I"
+        Range("P4:Q4").Merge
+        Range("P4").Value = "PIS + CONFIS + Ctr.Social"
+        Range("P5:Q5").Merge
+        Range("P5").Value = "'ICMS (cliente final) "
+        'Range("P6:Q6").Merge
+        Range("P6").Value = "ICMS (Revenda)"
+        'Range("P7:Q7").Merge
+        Range("P7").Value = "I. renda  IRPJ +FGTS + INSS"
+        'Range("P8:Q8").Merge
+        Range("P8").Value = "ICMS  + PIS + CONFIS"
+                            
+        Range("P1:Q8").Font.Name = "Arial"
+        Range("P1:Q8").Font.Size = 10
+        Range("P1:Q8").Font.Color = vbBlack
+        Range("P1:Q8").Font.Bold = True
+        Range("P1:Q8").HorizontalAlignment = xlCenter
+        Range("P1:Q8").VerticalAlignment = xlCenter
+        
+        Range("R1").NumberFormatLocal = "mmm/aa"
+        Range("R1").Value = Range("G6").Value
+        Range("R2").Value = Format(1, "Standard")
+        Range("R3").Value = Format(0, "0.00%")
+        Range("R4").NumberFormat = "0.00%"
+        Range("R4").formula = "=(1.0165*1.076*1.01)-1"
+        
+                
+        Range("S5").Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, _
+        Formula1:="SP-AC, SP-AL, SP-AM, SP-AP, SP-BA, SP-CE, SP-DF, SP-ES, SP-GO, SP-MA, SP-MT," _
+        & "SP-MS, SP-MG, SP-PA, SP-PB, SP-PR, SP-PE, SP-PI, SP-RN, SP-RS, SP-RJ, SP-RO, SP-RR, SP-SC," _
+        & "SP-SP, SP-SE, SP-TO"
+              
+        '("SP-MG", "SP-PR", "SP-RS", "SP-RJ", "SP-SC", "SP-SP")
+        Range("R5").FormulaLocal = "=SE(S5=""SP-MG"";12/100;SE(S5=""SP-PR"";12/100;SE(S5=""SP-RS"";12/100;" _
+        & "SE(S5=""SP-RJ"";12/100;SE(S5=""SP-SC"";12/100;SE(S5=""SP-SP"";12/100;7/100))))))"
+        
+        'Range("R5").Value = Range("R5") / 100
+        Range("R5").NumberFormat = "0.00%"
+                
+        Range("R6").Value = Format(0, "0.00%")
+        Range("R7").formula = "=(1.037*1.01*1.04)-1"
+        Range("R7").NumberFormat = "0.00%"
+        Range("R8").formula = "=((1+$R$4)*(1+$R$5)*(1+$R$7))-1"
+        Range("R8").NumberFormat = "0.00%"
+        
+        Range("R1:R8").Font.Name = "Arial"
+        Range("R1:R8").Font.Size = 10
+        Range("R1:R8").Font.Color = vbRed
+        Range("R1:R8").Font.Bold = True
+        Range("R1:R8").HorizontalAlignment = xlRight
+        Range("R1:R8").VerticalAlignment = xlCenter
+        
+        
+        Do
+            If IsNumeric(Cells(i, 11)) And Cells(i, 11).HasFormula Then
+                Cells(i, 8).formula = "=F" & CStr(i) & "*(1-(O" & CStr(i) & "+$H$8))"
+             'F12*(1-(O12+$H$8))
+            End If
+            i = i + 1
+        Loop Until Cells(i, 4).Value Like "*Total c/ ICMS*"
+        
+    Else
+    
+        Range("AC1").Value = "SN"
+    
+        Range("H6:H8").ClearContents
+        Range("P1:R5").ClearContents
+        Range("S5").Validation.Delete
+        Range("S5").ClearContents
+                
+        Range("P1:Q5").UnMerge
+        
+        Range("P6").Value = "Mês Base"
+        Range("P7").Value = "Conversão US$ para R$"
+        Range("P8").Value = "DAS"
+        
+        Range("P6:Q8").Font.Name = "Arial"
+        Range("P6:Q8").Font.Size = 10
+        Range("P6:Q8").Font.Color = vbBlack
+        Range("P6:Q8").Font.Bold = True
+        Range("P6:Q8").HorizontalAlignment = xlCenter
+        Range("P6:Q8").VerticalAlignment = xlCenter
+               
+        Range("R6").NumberFormatLocal = "mmm/aa"
+        Range("R6").Value = Range("G6").Value
+        Range("R7").Value = Format(1, "Standard")
+        Range("R8").Value = 0.125
+        Range("R8").NumberFormat = "0.00%"
+        
+        Range("R6:R8").Font.Name = "Arial"
+        Range("R6:R8").Font.Size = 10
+        Range("R6:R8").Font.Color = vbRed
+        Range("R6:R8").Font.Bold = True
+        Range("R6:R8").HorizontalAlignment = xlRight
+        Range("R6:R8").VerticalAlignment = xlCenter
+    
+        Do
+            If IsNumeric(Cells(i, 11)) And Cells(i, 11).HasFormula Then
+            Cells(i, 8).formula = "=G" & CStr(i) & "*1"
+            End If
+            i = i + 1
+        Loop Until Cells(i, 4).Value Like "Total c/ ICMS"
+        
+    End If
+    
+    Unload UserForm2
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+    
+End Sub
+
+Private Sub botao5_Click()
+   
+    Dim nom_pla, nom_arq, ano As String
+    
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    ano = Mid(nom_arq, 6, 3)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+
+    Dim i, t, z, q, cont, inicio As Integer
+    i = 10
+    t = 1
+    z = 0
+    q = 1
+    cont = 0
+    
+    Dim Total As Long
+    
+    Range("G6").NumberFormat = "dd/mm/yyyy"
+    
+    Dim frase As String
+    
+    Dim rng As Word.Range
+     
+    Dim wa As Word.application
+    
+    Set wa = New Word.application
+    
+    Dim docNew As Word.Document
+    Dim objselect
+        
+    Set docNew = wa.Documents.Add
+    Set objselect = wa.Selection
+    
+    Dim myrange As Word.Range
+    Set myrange = objselect.Range
+    
+    wa.Visible = True
+    wa.Activate
+         
+    Dim tblnew As Word.Table
+    
+    
+    If IsEmpty(ActiveSheet.Range("R1").Value) Then
+        Set tblnew = docNew.Tables.Add(myrange, 1, 5)
+    Else
+        Set tblnew = docNew.Tables.Add(myrange, 1, 7)
+    End If
+        
+    Do
+            
+        With tblnew
+            .Range.Font.Name = "Times New Roman"
+            '.Range.Font.Size = 10
+            
+        With .Borders
+            .Enable = True
+            .OutsideColor = RGB(0, 0, 0)
+            .InsideColor = RGB(0, 0, 0)
+        End With
+        
+ 
+        If ActiveSheet.Cells(i, 4).Value = "Descrição" Then
+            i = i + 1
+            If q < 10 Then
+                .Cell(t, 1).Range.InsertAfter "0" & ActiveSheet.Cells(i, 1).Value
+                '.Cell(t, 2).Range.InsertAfter "0" & ActiveSheet.Cells(i, 2).Value
+            Else
+                .Cell(t, 1).Range.InsertAfter ActiveSheet.Cells(i, 1).Value
+                '.Cell(t, 2).Range.InsertAfter ActiveSheet.Cells(i, 2).Value
+            End If
+            
+            If IsEmpty(ActiveSheet.Cells(i, 9).Value) Then
+                .Cell(t, 2).Range.InsertAfter "01"
+            Else
+                .Cell(t, 2).Range.InsertAfter "0" & ActiveSheet.Cells(i, 9).Value
+            End If
+            
+            .Cell(t, 1).Range.Font.Size = 12
+            .Cell(t, 1).Range.Font.Bold = True
+            .Cell(t, 2).Range.Font.Size = 12
+            .Cell(t, 2).Range.Font.Bold = False
+            
+            .Cell(t, 1).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+            .Cell(t, 2).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+                    
+            quadro = Split(ActiveSheet.Cells(i, 4).Value, vbLf)
+            lastline = quadro(UBound(quadro))
+            cont = UBound(quadro)
+            com = 0
+            'coms = 0
+            z = 0
+            
+            Set rng = .Cell(t, 3).Range
+            .Cell(t, 3).Range.InsertAfter "Quadro de . "
+            rng.End = rng.Start + 12
+            rng.Select
+            rng.Font.Size = 11
+            rng.Font.Color = vbBlack
+            rng.Font.Bold = False
+            
+            inicio = rng.End
+            
+            While z < cont
+                .Cell(t, 3).Range.InsertAfter quadro(z)
+                com = com + Len(quadro(z))
+                z = z + 1
+            Wend
+            
+            'rng.MoveStart Unit:=wdCharacter, Count:=0
+            'rng.MoveEnd Unit:=wdCharacter, Count:=come
+            rng.Start = inicio
+            rng.End = rng.Start + com
+            rng.Select
+            rng.Font.Color = vbBlack
+            rng.Font.Bold = True
+                        
+            'rng.MoveStart Unit:=wdCharacter, Count:=coms
+            inicio = rng.End
+            
+            frase = ", composto, montado e interligado com os componentes descritos em nossa lista de material n.º " _
+            & Mid(nom_arq, 1, 4) & "-" & CStr(q) & "-" & ano & _
+            " de " & Range("G6").Text & "."
+            
+            .Cell(t, 3).Range.InsertAfter frase
+            rng.Start = inicio
+            'rng.MoveEnd Unit:=wdCharacter, Count:=come
+            rng.End = rng.Start + Len(frase)
+            rng.Select
+            rng.Font.Color = vbBlack
+            rng.Font.Bold = False
+            
+            'rng.MoveStart Unit:=wdCharacter, Count:=coms
+            
+            inicio = rng.End
+            
+            '.Cell(t, 3).Range.Collapse wdCollapseEnd
+            .Cell(t, 3).Range.InsertAfter Text:=vbCr
+            '.Cell(t, 3).Range.Collapse wdCollapseEnd
+            
+            dado = Split(lastline, " (")(0)
+            z = 0
+            com = 0
+            While z < cont
+                .Cell(t, 3).Range.InsertAfter quadro(z)
+                com = com + Len(quadro(z))
+                z = z + 1
+            Wend
+            com = com + z
+            '.Cell(t, 3).Range.Collapse wdCollapseEnd
+            
+            frase = " (" & dado & ")"
+            .Cell(t, 3).Range.InsertAfter frase
+            rng.Start = inicio
+            'rng.MoveEnd Unit:=wdCharacter, Count:=come
+            rng.End = rng.Start + com + Len(frase)
+            rng.Select
+            rng.Font.Color = vbBlue
+            rng.Font.Bold = True
+            
+            'rng.MoveStart Unit:=wdCharacter, Count:=coms
+            
+            inicio = rng.End
+            
+            '.Cell(t, 3).Range.Collapse wdCollapseEnd
+            .Cell(t, 3).Range.InsertAfter Text:=vbCr
+            '.Cell(t, 3).Range.Collapse wdCollapseEnd
+            
+            frase = "(Classificação fiscal 8537.10.90) "
+            .Cell(t, 3).Range.InsertAfter frase
+            
+            'rng.MoveEnd Unit:=wdCharacter, Count:=come
+            rng.Start = inicio
+            rng.End = rng.Start + Len(frase)
+            rng.Select
+            
+            rng.Font.Color = vbBlue
+            rng.Font.Size = 10
+            rng.Font.Bold = True
+
+            
+            pre_uni = Format(ActiveSheet.Cells(i, 16).Text, "#,###.00")
+            
+            .Cell(t, 4).Range.InsertAfter pre_uni
+            .Cell(t, 4).Range.Font.Color = vbBlue
+            .Cell(t, 4).Range.Font.Size = 12
+            .Cell(t, 4).Range.Font.Bold = True
+            .Cell(t, 4).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+            
+            If IsEmpty(ActiveSheet.Range("R1").Value) Then
+                If IsEmpty(ActiveSheet.Cells(i, 9).Value) Then
+                    pre_tot = Format(ActiveSheet.Cells(i, 16).Text, "#,###.00")
+                Else
+                    'Total = CLng(ActiveSheet.Cells(i, 16).Value * CInt(ActiveSheet.Cells(i, 9).Value))
+                    Total = CLng(ActiveSheet.Cells(i, 16).Text) * CInt(ActiveSheet.Cells(i, 9).Text)
+                    pre_tot = Format(Total, "#,###.00")
+                End If
+                .Cell(t, 5).Range.InsertAfter pre_tot
+                .Cell(t, 5).Range.Font.Color = vbBlue
+                .Cell(t, 5).Range.Font.Size = 12
+                .Cell(t, 5).Range.Font.Bold = True
+                
+            Else
+                .Cell(t, 5).Range.InsertAfter (ActiveSheet.Range("R5").Value * 100) & "%"
+                .Cell(t, 6).Range.InsertAfter "*9,75%"
+                
+                .Cell(t, 5).Range.Font.Color = vbBlue
+                .Cell(t, 5).Range.Font.Size = 12
+                .Cell(t, 5).Range.Font.Bold = True
+                .Cell(t, 6).Range.Font.Color = vbRed
+                .Cell(t, 6).Range.Font.Size = 12
+                .Cell(t, 6).Range.Font.Bold = True
+                
+                If IsEmpty(ActiveSheet.Cells(i, 9).Value) Then
+                    pre_tot = Format(ActiveSheet.Cells(i, 16).Text, "#,###.00")
+                Else
+                    'Total = CLng(ActiveSheet.Cells(i, 16).Value * CInt(ActiveSheet.Cells(i, 9).Value))
+                    Total = CLng(ActiveSheet.Cells(i, 16).Text) * CInt(ActiveSheet.Cells(i, 9).Text)
+                    pre_tot = Format(Total, "#,###.00")
+                End If
+                .Cell(t, 7).Range.InsertAfter pre_tot
+                .Cell(t, 7).Range.Font.Color = vbBlue
+                .Cell(t, 7).Range.Font.Size = 12
+                .Cell(t, 7).Range.Font.Bold = True
+                
+                .Cell(t, 5).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+                .Cell(t, 6).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+                .Cell(t, 7).Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+                
+            End If
+
+          .Rows(t).Cells.VerticalAlignment = wdAlignVerticalCenter
+          q = q + 1
+          i = i + 30
+          t = t + 1
+          tblnew.Rows.Add
+
+        End If
+        i = i + 1
+        .Columns.AutoFit
+        End With
+'pular:
+    Loop Until Cells(i, 4).Value Like "*Total c/ ICMS*"
+    
+    tblnew.Rows.Last.Cells.Delete
+    
+    Set myrange = tblnew.Range
+    myrange.Collapse wdCollapseEnd
+    myrange.InsertAfter Text:=" The end."
+    
+    Unload UserForm2
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+End Sub
+
+Private Sub botao6_Click()
+    Dim nom_pla As String
+    Dim nom_arq As String
+    
+    Dim i As Integer
+    i = 10
+    q = 2
+   
+    nom_pla = ActiveSheet.Name
+    nom_arq = Left(ActiveWorkbook.Name, InStr(ActiveWorkbook.Name, ".") - 1)
+    
+    If InStr(nom_pla, nom_arq) = 0 Then
+        MsgBox ("Planilha errada")
+        Exit Sub
+    End If
+    
+    UserForm2.Show vbModeless
+    DoEvents
+    
+    Range("G6").NumberFormat = "dd/mm/yyyy"
+    
+    If Columns("B:B").Hidden = True Then
+        Columns.EntireColumn.Hidden = False
+        Rows.EntireRow.Hidden = False
+        Range("A:D").UnMerge
+        Do
+            If application.CountA(Cells(i, 1).EntireRow) = 0 Then
+                Exit Do
+            ElseIf IsEmpty(Cells(i, 3)) And IsEmpty(Cells(i, 6)) Then
+                Cells(i, 1).EntireRow.ClearContents
+                Cells(i, 1).EntireRow.Borders.LineStyle = xlContinuous
+            End If
+            i = i + 1
+        Loop Until Cells(i, 4).Value Like "*Total c/ ICMS*"
+    
+    Else
+        Columns("B:B").Hidden = True
+        Columns("E:H").Hidden = True
+              
+        Do
+           If ActiveSheet.Cells(i, 4).Value Like "acess*gera*" Or ActiveSheet.Cells(i, 4).Value = "Geral" Then
+               While IsEmpty(Cells(i, 3).Value) = False
+                   Cells(i, 3).EntireRow.Hidden = True
+                   i = i + 1
+               Wend
+               i = i - 1
+           ElseIf application.CountA(Cells(i, 4).EntireRow) = 0 Then
+                If application.CountA(Cells(i + 1, 4).EntireRow) = 0 Then
+                    Exit Do
+                End If
+                Range("A" & CStr(i) & ":D" & CStr(i)).Merge
+                Range("A" & CStr(i)).Value = "Lista de Materiais: " & Mid(ActiveWorkbook.Name, 1, 4) & "-" & CStr(q) & "-" & Mid(ActiveWorkbook.Name, 6, 2)
+                'Cells(i, 1).Value = i
+                Cells(i, 9).Value = Range("G6").Value
+        
+                Cells(i, 1).EntireRow.Font.Name = "Arial"
+                Cells(i, 1).EntireRow.Font.Size = 10
+                Cells(i, 1).EntireRow.Font.Color = vbBlack
+                Cells(i, 1).EntireRow.Font.Bold = True
+                Cells(i, 1).EntireRow.HorizontalAlignment = xlCenter
+                Cells(i, 1).EntireRow.VerticalAlignment = xlCenter
+                q = q + 1
+                
+            End If
+            i = i + 1
+        Loop Until Cells(i, 4).Value Like "*Total c/ ICMS*"
+    End If
+    Unload UserForm2
+    MsgBox "Comando foi concluído!", vbInformation, "Fim"
+End Sub
